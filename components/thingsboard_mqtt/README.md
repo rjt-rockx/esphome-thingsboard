@@ -10,9 +10,13 @@ never both. The core component enforces this via its `FINAL_VALIDATE_SCHEMA`.
 ## YAML
 
 ```yaml
+http_request:
+  id: tb_http
+  timeout: 10s
+
 thingsboard:
+  id: thingsboard_component
   server_url: !secret thingsboard_server_url
-  device_name: ${name}
 
 thingsboard_mqtt:
   thingsboard_id: thingsboard_component

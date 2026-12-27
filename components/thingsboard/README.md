@@ -14,9 +14,13 @@ rejects the YAML if zero or both transports are configured.
 ## YAML (minimum viable, MQTT)
 
 ```yaml
+http_request:
+  id: tb_http
+  timeout: 10s
+
 thingsboard:
+  id: thingsboard_component
   server_url: !secret thingsboard_server_url
-  device_name: ${name}
 
 thingsboard_mqtt:
   broker: !secret thingsboard_mqtt_broker

@@ -26,12 +26,20 @@ The core component's final-validator rejects builds that configure both
 or neither. See each component's README under `components/` for the YAML
 surface and the implemented slice of the ThingsBoard device API.
 
+The examples below extend an ESP32 configuration with Wi-Fi and logging.
+Both transports require `http_request` because the core also uses HTTP
+for provisioning. Put credentials in `secrets.yaml`.
+
 ## Quick start: MQTT
 
 ```yaml
 external_components:
   - source: github://rjt-rockx/esphome-thingsboard@main
     components: [thingsboard, thingsboard_mqtt, thingsboard_mqtt_ota]
+
+http_request:
+  id: tb_http
+  timeout: 10s
 
 thingsboard:
   id: thingsboard_component
@@ -77,13 +85,14 @@ ota:
 
 ## Quick start: Gateway
 
-Adds the ThingsBoard gateway API on top of an existing `thingsboard_mqtt:` setup. One
-MQTT session proxies any number of child devices, each its own ThingsBoard device.
+Start with the MQTT example above. Replace its `external_components` block
+with the one below and add `thingsboard_gateway` alongside `thingsboard_mqtt`.
+Each child appears as a separate device in ThingsBoard.
 
 ```yaml
 external_components:
   - source: github://rjt-rockx/esphome-thingsboard@main
-    components: [thingsboard, thingsboard_mqtt, thingsboard_gateway]
+    components: [thingsboard, thingsboard_mqtt, thingsboard_mqtt_ota, thingsboard_gateway]
 
 thingsboard_gateway:
   id: gw
@@ -92,8 +101,10 @@ thingsboard_gateway:
   devices:                     # A-layer: explicit children (BLE/Modbus/UART)
     - name: "Relay 1"
       on_child_rpc:
-        - lambda: |-
-            ESP_LOGD("gw", "RPC %s on %s", method.c_str(), device_name.c_str());
+        then:
+          - logger.log:
+              format: "Relay 1 RPC %s (id=%s)"
+              args: ["method.c_str()", "request_id.c_str()"]
 ```
 
 Full surface (Actions, Triggers, RPC + shared-attribute routing) in
@@ -146,11 +157,11 @@ http_request:
   id: tb_http
   timeout: 10s
   verify_ssl: true
-  ca_certificate: !secret thingsboard_server_ca
+  ca_certificate_path: certs/thingsboard-ca.pem
 ```
 
-Set `verify_ssl: false` only for local TB instances with self-signed
-material that you can't get a copy of, never in production.
+For a private CA, put its PEM file at the specified path relative to the
+YAML file. Omit `ca_certificate_path` to use the standard CA bundle.
 
 ## Versioning
 

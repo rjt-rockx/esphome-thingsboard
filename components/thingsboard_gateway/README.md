@@ -39,6 +39,10 @@ A-layer `devices:` *and* set `auto_map_sub_devices: true`.
 ## Minimal YAML
 
 ```yaml
+http_request:
+  id: tb_http
+  timeout: 10s
+
 thingsboard:
   id: thingsboard_component
   server_url: !secret thingsboard_server_url
