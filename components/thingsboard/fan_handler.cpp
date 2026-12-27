@@ -18,22 +18,22 @@ RpcResult FanHandler::handle_rpc(const std::string &method, const std::string &e
 
   if (method == "control") {
     auto call = obj->make_call();
-    if (params.containsKey("state"))
+    if (!params["state"].isUnbound())
       call.set_state(params["state"].as<bool>());
-    if (params.containsKey("speed"))
+    if (!params["speed"].isUnbound())
       call.set_speed(params["speed"].as<int>());
-    if (params.containsKey("oscillating"))
+    if (!params["oscillating"].isUnbound())
       call.set_oscillating(params["oscillating"].as<bool>());
-    if (params.containsKey("direction")) {
+    if (!params["direction"].isUnbound()) {
       std::string dir = params["direction"].as<std::string>();
       call.set_direction(dir == "REVERSE" ? fan::FanDirection::REVERSE : fan::FanDirection::FORWARD);
     }
-    if (params.containsKey("preset_mode"))
+    if (!params["preset_mode"].isUnbound())
       call.set_preset_mode(params["preset_mode"].as<std::string>());
     call.perform();
   } else if (method == "turn_on") {
     auto call = obj->turn_on();
-    if (params.containsKey("speed"))
+    if (!params["speed"].isUnbound())
       call.set_speed(params["speed"].as<int>());
     call.perform();
   } else if (method == "turn_off") {
@@ -66,9 +66,9 @@ void FanHandler::register_shared_attributes(register_fn reg) {
         // Try JSON
         json::parse_json(value, [obj](JsonObject root) -> bool {
           auto call = obj->make_call();
-          if (root.containsKey("state"))
+          if (!root["state"].isUnbound())
             call.set_state(root["state"].as<bool>());
-          if (root.containsKey("speed"))
+          if (!root["speed"].isUnbound())
             call.set_speed(root["speed"].as<int>());
           call.perform();
           return true;
@@ -108,7 +108,8 @@ void FanHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     auto fan_traits = obj->get_traits();
     traits["supports_oscillation"] = fan_traits.supports_oscillation();

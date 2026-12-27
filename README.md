@@ -6,6 +6,10 @@ over MQTT or HTTP (telemetry, attributes, RPC, provisioning, claiming,
 OTA), wired through ESPHome's entity discovery so per-component
 telemetry and RPC come for free.
 
+The CI builds target ESPHome 2026.12.2. To reproduce them locally with
+Python 3.12 or newer, run `pip install -r requirements.txt` and then
+`esphome compile tests/test.entities.yaml` for the entity coverage test.
+
 ## Components
 
 | Component | Purpose |

@@ -1,5 +1,7 @@
 #include "thingsboard_mqtt_ota.h"
 
+#include <cinttypes>
+
 #ifdef USE_ESP32
 
 #include <cstring>
@@ -132,7 +134,7 @@ void ThingsBoardMqttOtaComponent::request_chunk_(uint32_t chunk_idx) {
                       std::to_string(this->request_id_) + "/chunk/" +
                       std::to_string(chunk_idx);
   std::string payload = std::to_string(this->chunk_size_);
-  ESP_LOGV(TAG, "Requesting chunk %u (topic=%s, size=%zu)", chunk_idx,
+  ESP_LOGV(TAG, "Requesting chunk %" PRIu32 " (topic=%s, size=%zu)", chunk_idx,
            topic.c_str(), this->chunk_size_);
   this->transport_->publish(topic, payload);
 }
@@ -144,7 +146,7 @@ void ThingsBoardMqttOtaComponent::on_chunk_received(uint32_t request_id, uint32_
     return;
   }
   if (request_id != this->request_id_) {
-    ESP_LOGW(TAG, "Chunk for unexpected request_id=%u (ours=%u)", request_id,
+    ESP_LOGW(TAG, "Chunk for unexpected request_id=%" PRIu32 " (ours=%" PRIu32 ")", request_id,
              this->request_id_);
     return;
   }
@@ -153,12 +155,12 @@ void ThingsBoardMqttOtaComponent::on_chunk_received(uint32_t request_id, uint32_
   // not errors. Drop anything we have already accepted; only a forward gap
   // (a chunk we never asked for) is fatal.
   if (chunk_idx < this->next_chunk_idx_) {
-    ESP_LOGD(TAG, "Ignoring duplicate chunk %u (expected %u)", chunk_idx,
+    ESP_LOGD(TAG, "Ignoring duplicate chunk %" PRIu32 " (expected %" PRIu32 ")", chunk_idx,
              this->next_chunk_idx_);
     return;
   }
   if (chunk_idx > this->next_chunk_idx_) {
-    ESP_LOGW(TAG, "Chunk gap: got %u, expected %u; aborting", chunk_idx,
+    ESP_LOGW(TAG, "Chunk gap: got %" PRIu32 ", expected %" PRIu32 "; aborting", chunk_idx,
              this->next_chunk_idx_);
     this->fail_("Chunk gap");
     return;
@@ -167,12 +169,12 @@ void ThingsBoardMqttOtaComponent::on_chunk_received(uint32_t request_id, uint32_
   // still parked for the loop this must not happen (only one chunk is in
   // flight), but guard rather than clobber the buffer mid-write.
   if (this->chunk_ready_) {
-    ESP_LOGW(TAG, "Chunk %u arrived while previous still pending; dropping",
+    ESP_LOGW(TAG, "Chunk %" PRIu32 " arrived while previous still pending; dropping",
              chunk_idx);
     return;
   }
   if (len > this->chunk_buf_cap_) {
-    ESP_LOGE(TAG, "Chunk %u (%zu bytes) exceeds buffer (%zu)", chunk_idx, len,
+    ESP_LOGE(TAG, "Chunk %" PRIu32 " (%zu bytes) exceeds buffer (%zu)", chunk_idx, len,
              this->chunk_buf_cap_);
     this->fail_("Chunk too large");
     return;
@@ -197,7 +199,7 @@ void ThingsBoardMqttOtaComponent::process_pending_chunk_() {
   // refill it the moment the next response lands.
   this->chunk_ready_ = false;
   if (write_result != ota::OTA_RESPONSE_OK) {
-    ESP_LOGE(TAG, "Chunk %u write failed (backend code %d)",
+    ESP_LOGE(TAG, "Chunk %" PRIu32 " write failed (backend code %d)",
              this->next_chunk_idx_ - 1, static_cast<int>(write_result));
     this->fail_("Chunk write failed");
     return;

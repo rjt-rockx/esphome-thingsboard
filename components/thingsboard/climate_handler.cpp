@@ -21,49 +21,49 @@ RpcResult ClimateHandler::handle_rpc(const std::string &method, const std::strin
 
   if (method == "control") {
     auto call = obj->make_call();
-    if (params.containsKey("mode"))
+    if (!params["mode"].isUnbound())
       call.set_mode(params["mode"].as<std::string>());
-    if (params.containsKey("target_temperature"))
+    if (!params["target_temperature"].isUnbound())
       call.set_target_temperature(params["target_temperature"].as<float>());
-    if (params.containsKey("target_temperature_low"))
+    if (!params["target_temperature_low"].isUnbound())
       call.set_target_temperature_low(params["target_temperature_low"].as<float>());
-    if (params.containsKey("target_temperature_high"))
+    if (!params["target_temperature_high"].isUnbound())
       call.set_target_temperature_high(params["target_temperature_high"].as<float>());
-    if (params.containsKey("target_humidity"))
+    if (!params["target_humidity"].isUnbound())
       call.set_target_humidity(params["target_humidity"].as<float>());
-    if (params.containsKey("fan_mode"))
+    if (!params["fan_mode"].isUnbound())
       call.set_fan_mode(params["fan_mode"].as<std::string>());
-    if (params.containsKey("swing_mode"))
+    if (!params["swing_mode"].isUnbound())
       call.set_swing_mode(params["swing_mode"].as<std::string>());
-    if (params.containsKey("preset"))
+    if (!params["preset"].isUnbound())
       call.set_preset(params["preset"].as<std::string>());
     call.perform();
   } else if (method == "set_mode") {
-    if (!params.containsKey("mode")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["mode"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_mode(params["mode"].as<std::string>());
     call.perform();
   } else if (method == "set_temperature") {
     auto call = obj->make_call();
-    if (params.containsKey("target_temperature"))
+    if (!params["target_temperature"].isUnbound())
       call.set_target_temperature(params["target_temperature"].as<float>());
-    if (params.containsKey("target_temperature_low"))
+    if (!params["target_temperature_low"].isUnbound())
       call.set_target_temperature_low(params["target_temperature_low"].as<float>());
-    if (params.containsKey("target_temperature_high"))
+    if (!params["target_temperature_high"].isUnbound())
       call.set_target_temperature_high(params["target_temperature_high"].as<float>());
     call.perform();
   } else if (method == "set_fan_mode") {
-    if (!params.containsKey("fan_mode")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["fan_mode"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_fan_mode(params["fan_mode"].as<std::string>());
     call.perform();
   } else if (method == "set_swing_mode") {
-    if (!params.containsKey("swing_mode")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["swing_mode"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_swing_mode(params["swing_mode"].as<std::string>());
     call.perform();
   } else if (method == "set_preset") {
-    if (!params.containsKey("preset")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["preset"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_preset(params["preset"].as<std::string>());
     call.perform();
@@ -84,13 +84,13 @@ void ClimateHandler::register_shared_attributes(register_fn reg) {
       // Try parsing as JSON first for complex control
       bool parsed = json::parse_json(value, [obj](JsonObject root) -> bool {
         auto call = obj->make_call();
-        if (root.containsKey("mode"))
+        if (!root["mode"].isUnbound())
           call.set_mode(root["mode"].as<std::string>());
-        if (root.containsKey("target_temperature"))
+        if (!root["target_temperature"].isUnbound())
           call.set_target_temperature(root["target_temperature"].as<float>());
-        if (root.containsKey("fan_mode"))
+        if (!root["fan_mode"].isUnbound())
           call.set_fan_mode(root["fan_mode"].as<std::string>());
-        if (root.containsKey("preset"))
+        if (!root["preset"].isUnbound())
           call.set_preset(root["preset"].as<std::string>());
         call.perform();
         return true;
@@ -101,7 +101,7 @@ void ClimateHandler::register_shared_attributes(register_fn reg) {
         float f = std::strtof(value.c_str(), &end);
         if (end == value.c_str() || !std::isfinite(f)) {
           ESP_LOGW(TAG, "Climate %s: ignoring non-numeric value '%s'",
-                   obj->get_object_id().c_str(), value.c_str());
+                   LOG_STR_ARG(obj->get_log_name()), value.c_str());
           return;
         }
         auto call = obj->make_call();
@@ -144,7 +144,8 @@ void ClimateHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
 
     auto climate_traits = obj->get_traits();

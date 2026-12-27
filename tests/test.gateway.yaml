@@ -13,8 +13,10 @@ esphome:
   # v1/gateway/* keyed by the sub-device name.
   devices:
     - id: sub_relay_1
+      relation: child
       name: "Relay 1"
     - id: sub_climate
+      relation: child
       name: "Climate Sensors"
   on_boot:
     then:

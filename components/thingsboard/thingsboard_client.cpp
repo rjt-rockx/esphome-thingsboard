@@ -1,8 +1,8 @@
 #include "thingsboard_client.h"
+#include <cinttypes>
 #include <cstdlib>
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
-#include "esphome/core/controller_registry.h"
 #ifdef USE_THINGSBOARD_MQTT_TRANSPORT
 #include "esphome/components/thingsboard_mqtt/thingsboard_mqtt_transport.h"
 #endif
@@ -39,8 +39,6 @@ void ThingsBoardComponent::initialize_component_() {
 
 void ThingsBoardComponent::setup() {
   ESP_LOGD(TAG, "Setting up ThingsBoard");
-
-  ControllerRegistry::register_controller(this);
 
   this->initialize_component_();
 
@@ -91,16 +89,16 @@ void ThingsBoardComponent::dump_config() {
   }
   ESP_LOGCONFIG(TAG, "  Device Name: %s", this->device_name_.c_str());
   ESP_LOGCONFIG(TAG, "  Telemetry: Batched with deduplication");
-  ESP_LOGCONFIG(TAG, "  Telemetry Interval: %ums%s",
+  ESP_LOGCONFIG(TAG, "  Telemetry Interval: %" PRIu32 "ms%s",
                 this->effective_batch_interval_(),
                 this->telemetry_interval_ > 0 ? "" : " (default)");
   if (this->telemetry_throttle_ > 0) {
-    ESP_LOGCONFIG(TAG, "  Telemetry Throttle: %ums", this->telemetry_throttle_);
+    ESP_LOGCONFIG(TAG, "  Telemetry Throttle: %" PRIu32 "ms", this->telemetry_throttle_);
   }
-  ESP_LOGCONFIG(TAG, "  Periodic Sync: Every %us",
+  ESP_LOGCONFIG(TAG, "  Periodic Sync: Every %" PRIu32 "s",
                 this->all_telemetry_interval_ / 1000);
   if (this->rate_limits_.limits_received_) {
-    ESP_LOGCONFIG(TAG, "  Rate Limits: maxPayload=%u, maxInflight=%u",
+    ESP_LOGCONFIG(TAG, "  Rate Limits: maxPayload=%" PRIu32 ", maxInflight=%" PRIu32,
                   this->rate_limits_.max_payload_size_,
                   this->rate_limits_.max_inflight_messages_);
   } else {
@@ -111,7 +109,7 @@ void ThingsBoardComponent::dump_config() {
                   this->claim_secret_key_.c_str());
   }
   if (this->claim_duration_ms_ > 0) {
-    ESP_LOGCONFIG(TAG, "  Claim Duration: %ums", this->claim_duration_ms_);
+    ESP_LOGCONFIG(TAG, "  Claim Duration: %" PRIu32 "ms", this->claim_duration_ms_);
   }
   if (!this->device_token_.empty()) {
     ESP_LOGCONFIG(TAG, "  Device Token: " LOG_SECRET("%s"),
@@ -195,7 +193,7 @@ void ThingsBoardComponent::loop() {
       this->connection_retry_interval_ > MIN_RETRY_INTERVAL_MS &&
       now - this->connected_at_ >= STABLE_CONNECTION_MS) {
     this->connection_retry_interval_ = MIN_RETRY_INTERVAL_MS;
-    ESP_LOGD(TAG, "Connection stable; reconnect backoff reset to %us",
+    ESP_LOGD(TAG, "Connection stable; reconnect backoff reset to %" PRIu32 "s",
              this->connection_retry_interval_ / 1000);
   }
 }
@@ -541,7 +539,7 @@ void ThingsBoardComponent::check_provisioning_status_() {
   }
 
   if (millis() - this->provisioning_start_time_ > this->timeout_) {
-    ESP_LOGW(TAG, "Provisioning request timed out after %dms", this->timeout_);
+    ESP_LOGW(TAG, "Provisioning request timed out after %" PRIu32 "ms", this->timeout_);
     this->provision_container_->end();
     this->provision_container_.reset();
     this->provisioning_in_progress_ = false;
@@ -856,7 +854,7 @@ void ThingsBoardComponent::dispatch_disconnected() {
     const uint32_t doubled = this->connection_retry_interval_ * 2;
     this->connection_retry_interval_ =
         doubled > MAX_RETRY_INTERVAL_MS ? MAX_RETRY_INTERVAL_MS : doubled;
-    ESP_LOGW(TAG, "Reconnect backoff: next attempt in %us",
+    ESP_LOGW(TAG, "Reconnect backoff: next attempt in %" PRIu32 "s",
              this->connection_retry_interval_ / 1000);
   }
   this->connection_active_ = false;
@@ -926,7 +924,7 @@ void ThingsBoardComponent::process_bootstrap_() {
       } else if (static_cast<int32_t>(now - this->bootstrap_phase_started_) >=
                  static_cast<int32_t>(LIMITS_GRACE_MS)) {
         ESP_LOGW(TAG,
-                 "getSessionLimits did not respond within %ums; proceeding "
+                 "getSessionLimits did not respond within %" PRIu32 "ms; proceeding "
                  "with empty rate-limit counters",
                  LIMITS_GRACE_MS);
         this->bootstrap_phase_ = BOOT_OTA_ATTRS;
@@ -1228,7 +1226,7 @@ void ThingsBoardComponent::on_number_update(number::Number *obj) {
     return;
   float state = obj->state;
 
-  ESP_LOGV(TAG, "Number '%s' updated: %.2f", obj->get_name().c_str(), state);
+  ESP_LOGV(TAG, "Number '%s' updated: %.2f", LOG_STR_ARG(obj->get_log_name()), state);
 
   std::string scoped_id = this->get_domain_scoped_id_("number", obj);
   uint32_t device_id = this->entity_device_id_(obj);
@@ -1241,10 +1239,10 @@ void ThingsBoardComponent::on_number_update(number::Number *obj) {
 void ThingsBoardComponent::on_select_update(select::Select *obj) {
   if (obj->is_internal() || !this->is_connected())
     return;
-  const std::string &state = obj->state;
+  const auto state = obj->current_option().str();
   size_t index = obj->active_index().value_or(0);
 
-  ESP_LOGV(TAG, "Select '%s' updated: %s", obj->get_name().c_str(),
+  ESP_LOGV(TAG, "Select '%s' updated: %s", LOG_STR_ARG(obj->get_log_name()),
            state.c_str());
 
   std::string scoped_id = this->get_domain_scoped_id_("select", obj);
@@ -1298,8 +1296,8 @@ void ThingsBoardComponent::on_climate_update(climate::Climate *obj) {
 #endif
 
 #ifdef USE_TEXT
-void ThingsBoardComponent::on_text_update(text::Text *obj,
-                                          const std::string &state) {
+void ThingsBoardComponent::on_text_update(text::Text *obj) {
+  const auto &state = obj->state;
   if (obj->is_internal() || !this->is_connected())
     return;
 
@@ -1388,13 +1386,12 @@ void ThingsBoardComponent::on_alarm_control_panel_update(
 #endif
 
 #ifdef USE_EVENT
-void ThingsBoardComponent::on_event(event::Event *obj,
-                                    const std::string &event_type) {
-  if (obj->is_internal() || !this->is_connected())
+void ThingsBoardComponent::on_event(event::Event *obj) {
+  if (obj->is_internal() || !this->is_connected() || !obj->has_event())
     return;
 
   this->send_single_telemetry_(this->get_domain_scoped_id_("event", obj),
-                               event_type, this->entity_device_id_(obj));
+                               obj->get_last_event_type().str(), this->entity_device_id_(obj));
 }
 #endif
 
@@ -1423,9 +1420,9 @@ void ThingsBoardComponent::process_initial_state_batch_() {
   size_t count = 0;
   while (!this->initial_state_iterator_->completed() &&
          count < MAX_INITIAL_PER_BATCH) {
-    ESP_LOGD(TAG, "process_initial_state_batch_: calling advance(), count=%zu",
+    ESP_LOGD(TAG, "process_initial_state_batch_: calling try_advance(1), count=%zu",
              count);
-    this->initial_state_iterator_->advance();
+    this->initial_state_iterator_->try_advance(1);
     count++;
     ESP_LOGD(TAG, "process_initial_state_batch_: after advance(), completed=%s",
              this->initial_state_iterator_->completed() ? "true" : "false");
@@ -1693,7 +1690,7 @@ void ThingsBoardComponent::handle_session_limits_response_(
 
     this->rate_limits_.limits_received_ = true;
     this->rebuild_rate_limit_counters_();
-    ESP_LOGI(TAG, "Session limits: maxPayload=%u, maxInflight=%u",
+    ESP_LOGI(TAG, "Session limits: maxPayload=%" PRIu32 ", maxInflight=%" PRIu32,
              this->rate_limits_.max_payload_size_,
              this->rate_limits_.max_inflight_messages_);
     ESP_LOGI(TAG,
@@ -1875,7 +1872,7 @@ void ThingsBoardComponent::add_to_batch_(const std::string &key,
         }
       }
       ESP_LOGW(TAG,
-               "Offline queue at cap (%u); dropping oldest pending key '%s'",
+               "Offline queue at cap (%" PRIu32 "); dropping oldest pending key '%s'",
                this->offline_queue_max_, oldest->first.c_str());
       this->pending_messages_.erase(oldest);
     }

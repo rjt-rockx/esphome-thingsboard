@@ -18,19 +18,19 @@ RpcResult MediaPlayerHandler::handle_rpc(const std::string &method, const std::s
 
   if (method == "control") {
     auto call = obj->make_call();
-    if (params.containsKey("command"))
+    if (!params["command"].isUnbound())
       call.set_command(params["command"].as<std::string>());
-    if (params.containsKey("volume"))
+    if (!params["volume"].isUnbound())
       call.set_volume(params["volume"].as<float>());
-    if (params.containsKey("media_url"))
+    if (!params["media_url"].isUnbound())
       call.set_media_url(params["media_url"].as<std::string>());
-    if (params.containsKey("announcement"))
+    if (!params["announcement"].isUnbound())
       call.set_announcement(params["announcement"].as<bool>());
     call.perform();
   } else if (method == "play") {
     auto call = obj->make_call();
     call.set_command(media_player::MEDIA_PLAYER_COMMAND_PLAY);
-    if (params.containsKey("media_url"))
+    if (!params["media_url"].isUnbound())
       call.set_media_url(params["media_url"].as<std::string>());
     call.perform();
   } else if (method == "pause") {
@@ -42,7 +42,7 @@ RpcResult MediaPlayerHandler::handle_rpc(const std::string &method, const std::s
     call.set_command(media_player::MEDIA_PLAYER_COMMAND_STOP);
     call.perform();
   } else if (method == "set_volume") {
-    if (!params.containsKey("volume")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["volume"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_volume(params["volume"].as<float>());
     call.perform();
@@ -71,11 +71,11 @@ void MediaPlayerHandler::register_shared_attributes(register_fn reg) {
       // Try JSON
       json::parse_json(value, [obj](JsonObject root) -> bool {
         auto call = obj->make_call();
-        if (root.containsKey("command"))
+        if (!root["command"].isUnbound())
           call.set_command(root["command"].as<std::string>());
-        if (root.containsKey("volume"))
+        if (!root["volume"].isUnbound())
           call.set_volume(root["volume"].as<float>());
-        if (root.containsKey("media_url"))
+        if (!root["media_url"].isUnbound())
           call.set_media_url(root["media_url"].as<std::string>());
         call.perform();
         return true;
@@ -117,7 +117,8 @@ void MediaPlayerHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     auto mp_traits = obj->get_traits();
     traits["supports_pause"] = mp_traits.get_supports_pause();

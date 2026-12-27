@@ -134,8 +134,10 @@ esphome:
   name: my-gateway
   devices:
     - id: sub_relay_1
+      relation: child
       name: "Relay 1"
     - id: sub_climate
+      relation: child
       name: "Climate Sensors"
 
 thingsboard_gateway:

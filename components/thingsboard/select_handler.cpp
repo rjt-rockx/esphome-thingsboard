@@ -17,7 +17,7 @@ RpcResult SelectHandler::handle_rpc(const std::string &method, const std::string
   }
 
   if (method == "set" || method == "control") {
-    if (!params.containsKey("option")) {
+    if (params["option"].isUnbound()) {
       ESP_LOGW(TAG, "Missing 'option' parameter for select.%s", method.c_str());
       return {ESP_ERR_INVALID_ARG, ""};
     }
@@ -74,7 +74,8 @@ void SelectHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     JsonArray options = traits["options"].to<JsonArray>();
     for (const auto &option : obj->traits.get_options()) {
@@ -85,7 +86,8 @@ void SelectHandler::append_entity_discovery(JsonArray arr) const {
 
 std::string SelectHandler::build_state_json(select::Select *obj) {
   return json::build_json([obj](JsonObject root) {
-    root["option"] = obj->state;
+    if (obj->has_state())
+      root["option"] = obj->current_option().str();
   });
 }
 

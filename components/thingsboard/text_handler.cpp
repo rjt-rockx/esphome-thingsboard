@@ -17,7 +17,7 @@ RpcResult TextHandler::handle_rpc(const std::string &method, const std::string &
   }
 
   if (method == "set" || method == "control") {
-    if (!params.containsKey("value")) {
+    if (params["value"].isUnbound()) {
       ESP_LOGW(TAG, "Missing 'value' parameter for text.%s", method.c_str());
       return {ESP_ERR_INVALID_ARG, ""};
     }
@@ -73,7 +73,8 @@ void TextHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     traits["min_length"] = obj->traits.get_min_length();
     traits["max_length"] = obj->traits.get_max_length();
