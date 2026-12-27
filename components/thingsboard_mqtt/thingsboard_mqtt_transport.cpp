@@ -1,4 +1,6 @@
 #include "thingsboard_mqtt_transport.h"
+
+#include <cinttypes>
 // thingsboard_mqtt_ota is an optional sibling component — its header only
 // exists in the build when the user configures it. Guard the include (and the
 // OTA chunk branch below) so thingsboard_mqtt compiles standalone, e.g. with
@@ -678,7 +680,7 @@ void ThingsBoardMQTT::handle_mqtt_event(esp_mqtt_event_handle_t event) {
               // fragment; fail loud rather than write a truncated image.
               if (event->current_data_offset != 0) {
                 ESP_LOGE(TAG,
-                         "OTA chunk %u fragmented (offset=%d, total=%d): "
+                         "OTA chunk %" PRIu32 " fragmented (offset=%d, total=%d): "
                          "buffer too small",
                          idx, event->current_data_offset,
                          event->total_data_len);
@@ -936,7 +938,8 @@ void ThingsBoardMQTT::parse_gateway_message(const char *topic,
       }
       std::string device = root["device"].as<std::string>();
       std::map<std::string, std::string> attributes;
-      for (JsonPair p : root["data"].as<JsonObject>())
+      JsonObject data = root["data"].as<JsonObject>();
+      for (JsonPair p : data)
         attributes[p.key().c_str()] = json_value_to_string(p.value());
       if (!attributes.empty()) {
         this->dispatch_on_loop_(

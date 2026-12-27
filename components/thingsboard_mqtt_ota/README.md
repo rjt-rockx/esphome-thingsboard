@@ -8,7 +8,12 @@ MQTT device API (`v2/fw/*`), as documented at
 ## YAML
 
 ```yaml
+http_request:
+  id: tb_http
+  timeout: 10s
+
 thingsboard:
+  id: thingsboard_component
   server_url: !secret thingsboard_server_url
 
 thingsboard_mqtt:
@@ -20,10 +25,6 @@ ota:
   - platform: thingsboard_mqtt_ota
     thingsboard_id: thingsboard_component
     chunk_size: 4096   # optional, default 4096, range 512-65536
-    on_begin: ...
-    on_progress: ...
-    on_end: ...
-    on_error: ...
 ```
 
 Standard ESPHome OTA triggers (`on_begin` / `on_progress` / `on_end` /

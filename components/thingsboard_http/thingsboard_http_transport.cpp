@@ -1,5 +1,6 @@
 #include "thingsboard_http_transport.h"
 
+#include <cinttypes>
 #include <vector>
 
 #include "esphome/components/json/json_util.h"
@@ -65,8 +66,8 @@ void ThingsBoardHttpTransport::dump_config() {
   ESP_LOGCONFIG(TAG, "  Server URL: %s", this->server_url_.c_str());
   ESP_LOGCONFIG(TAG, "  Token: %s",
                 this->device_token_.empty() ? "<unset>" : "<set>");
-  ESP_LOGCONFIG(TAG, "  Poll interval: %ums", this->poll_interval_ms_);
-  ESP_LOGCONFIG(TAG, "  Poll timeout: %ums (0 = short-poll)",
+  ESP_LOGCONFIG(TAG, "  Poll interval: %" PRIu32 "ms", this->poll_interval_ms_);
+  ESP_LOGCONFIG(TAG, "  Poll timeout: %" PRIu32 "ms (0 = short-poll)",
                 this->poll_timeout_ms_);
 }
 

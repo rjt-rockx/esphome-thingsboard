@@ -9,6 +9,7 @@ documented at
 
 ```yaml
 thingsboard:
+  id: thingsboard_component
   server_url: !secret thingsboard_server_url
 
 http_request:
@@ -24,10 +25,6 @@ ota:
   - platform: thingsboard_http_ota
     thingsboard_id: thingsboard_component
     http_request_id: tb_http
-    on_begin: ...
-    on_progress: ...
-    on_end: ...
-    on_error: ...
 ```
 
 Standard ESPHome OTA triggers (`on_begin` / `on_progress` / `on_end` /

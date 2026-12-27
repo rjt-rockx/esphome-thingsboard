@@ -45,7 +45,7 @@ void NumberHandler::register_shared_attributes(register_fn reg) {
       float f = std::strtof(value.c_str(), &end);
       if (end == value.c_str() || !std::isfinite(f)) {
         ESP_LOGW(TAG, "Number %s: ignoring non-numeric value '%s'",
-                 obj->get_object_id().c_str(), value.c_str());
+                 LOG_STR_ARG(obj->get_log_name()), value.c_str());
         return;
       }
       auto call = obj->make_call();
@@ -83,7 +83,8 @@ void NumberHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     traits["min_value"] = obj->traits.get_min_value();
     traits["max_value"] = obj->traits.get_max_value();

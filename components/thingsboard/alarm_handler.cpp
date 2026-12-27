@@ -18,11 +18,11 @@ RpcResult AlarmHandler::handle_rpc(const std::string &method, const std::string 
   }
 
   optional<std::string> code;
-  if (params.containsKey("code"))
+  if (!params["code"].isUnbound())
     code = params["code"].as<std::string>();
 
   if (method == "control") {
-    if (!params.containsKey("action")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["action"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     std::string action = params["action"].as<std::string>();
     if (action == "arm_away") obj->arm_away(code);
     else if (action == "arm_home") obj->arm_home(code);
@@ -98,7 +98,8 @@ void AlarmHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     traits["supported_features"] = obj->get_supported_features();
     traits["requires_code"] = obj->get_requires_code();

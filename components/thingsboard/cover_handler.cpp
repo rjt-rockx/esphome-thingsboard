@@ -20,11 +20,11 @@ RpcResult CoverHandler::handle_rpc(const std::string &method, const std::string 
 
   if (method == "control") {
     auto call = obj->make_call();
-    if (params.containsKey("command"))
+    if (!params["command"].isUnbound())
       call.set_command(params["command"].as<std::string>().c_str());
-    if (params.containsKey("position"))
+    if (!params["position"].isUnbound())
       call.set_position(params["position"].as<float>());
-    if (params.containsKey("tilt"))
+    if (!params["tilt"].isUnbound())
       call.set_tilt(params["tilt"].as<float>());
     call.perform();
   } else if (method == "open") {
@@ -44,12 +44,12 @@ RpcResult CoverHandler::handle_rpc(const std::string &method, const std::string 
     call.set_command_toggle();
     call.perform();
   } else if (method == "set_position") {
-    if (!params.containsKey("position")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["position"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_position(params["position"].as<float>());
     call.perform();
   } else if (method == "set_tilt") {
-    if (!params.containsKey("tilt")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["tilt"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_tilt(params["tilt"].as<float>());
     call.perform();
@@ -70,9 +70,9 @@ void CoverHandler::register_shared_attributes(register_fn reg) {
       // Try JSON first
       bool parsed = json::parse_json(value, [obj](JsonObject root) -> bool {
         auto call = obj->make_call();
-        if (root.containsKey("position"))
+        if (!root["position"].isUnbound())
           call.set_position(root["position"].as<float>());
-        if (root.containsKey("tilt"))
+        if (!root["tilt"].isUnbound())
           call.set_tilt(root["tilt"].as<float>());
         call.perform();
         return true;
@@ -83,7 +83,7 @@ void CoverHandler::register_shared_attributes(register_fn reg) {
         float f = std::strtof(value.c_str(), &end);
         if (end == value.c_str() || !std::isfinite(f)) {
           ESP_LOGW(TAG, "Cover %s: ignoring non-numeric value '%s'",
-                   obj->get_object_id().c_str(), value.c_str());
+                   LOG_STR_ARG(obj->get_log_name()), value.c_str());
           return;
         }
         auto call = obj->make_call();
@@ -127,7 +127,8 @@ void CoverHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     auto cover_traits = obj->get_traits();
     traits["supports_position"] = cover_traits.get_supports_position();

@@ -17,7 +17,7 @@ RpcResult LockHandler::handle_rpc(const std::string &method, const std::string &
   }
 
   if (method == "control") {
-    if (!params.containsKey("state")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["state"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_state(params["state"].as<std::string>());
     call.perform();
@@ -80,7 +80,8 @@ void LockHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     traits["supports_open"] = obj->traits.get_supports_open();
     traits["requires_code"] = obj->traits.get_requires_code();

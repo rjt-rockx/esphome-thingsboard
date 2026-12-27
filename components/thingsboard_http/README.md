@@ -11,8 +11,8 @@ never both. The core component enforces this via its `FINAL_VALIDATE_SCHEMA`.
 
 ```yaml
 thingsboard:
+  id: thingsboard_component
   server_url: !secret thingsboard_server_url
-  device_name: ${name}
 
 http_request:
   id: tb_http
@@ -21,7 +21,7 @@ http_request:
 thingsboard_http:
   thingsboard_id: thingsboard_component
   http_request_id: tb_http
-  device_token: "<your-token>"
+  device_token: !secret tb_device_token
   poll_interval: 3s
   poll_timeout: 3s # 0 = short-poll (TB returns immediately)
 ```

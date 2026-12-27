@@ -20,9 +20,9 @@ RpcResult ValveHandler::handle_rpc(const std::string &method, const std::string 
 
   if (method == "control") {
     auto call = obj->make_call();
-    if (params.containsKey("command"))
+    if (!params["command"].isUnbound())
       call.set_command(params["command"].as<std::string>().c_str());
-    if (params.containsKey("position"))
+    if (!params["position"].isUnbound())
       call.set_position(params["position"].as<float>());
     call.perform();
   } else if (method == "open") {
@@ -42,7 +42,7 @@ RpcResult ValveHandler::handle_rpc(const std::string &method, const std::string 
     call.set_command_toggle();
     call.perform();
   } else if (method == "set_position") {
-    if (!params.containsKey("position")) return {ESP_ERR_INVALID_ARG, ""};
+    if (params["position"].isUnbound()) return {ESP_ERR_INVALID_ARG, ""};
     auto call = obj->make_call();
     call.set_position(params["position"].as<float>());
     call.perform();
@@ -64,7 +64,7 @@ void ValveHandler::register_shared_attributes(register_fn reg) {
       float f = std::strtof(value.c_str(), &end);
       if (end == value.c_str() || !std::isfinite(f)) {
         ESP_LOGW(TAG, "Valve %s: ignoring non-numeric value '%s'",
-                 obj->get_object_id().c_str(), value.c_str());
+                 LOG_STR_ARG(obj->get_log_name()), value.c_str());
         return;
       }
       auto call = obj->make_call();
@@ -106,7 +106,8 @@ void ValveHandler::append_entity_discovery(JsonArray arr) const {
     JsonObject entity = arr.add<JsonObject>();
     char buf[OBJECT_ID_MAX_LEN];
     entity["id"] = obj->get_object_id_to(buf);
-    entity["name"] = obj->get_name();
+    char name[ENTITY_NAME_BUF_SIZE];
+    entity["name"] = obj->get_name_to(name);
     JsonObject traits = entity["traits"].to<JsonObject>();
     auto valve_traits = obj->get_traits();
     traits["supports_position"] = valve_traits.get_supports_position();
